@@ -1,0 +1,32 @@
+{
+  "feeds": "auto",
+  "header": false,
+  "rows": {
+    "top": 98,
+    "underRail": true,
+    "inset": 144,
+    "card": "glass",
+    "cardWidth": 342,
+    "cardGap": 32,
+    "rowHeight": 354,
+    "firstCard": "featured",
+    "firstCardWidth": 364,
+    "firstCardGap": 34,
+    "firstRowHeight": 360,
+    "firstRowTop": 490
+  },
+  "grid": { "top": 90, "left": -1 },
+  "hero": {
+    "leftScrim": "images/hero-horizontal.png",
+    "bottomScrim": "images/hero-vertical.png",
+    "titleWidth": 898,
+    "titleSize": 60,
+    "videoPreview": true
+  },
+  "tintBelowFirstRow": true,
+  "fades": {
+    "left": "images/shelf-left.png",
+    "right": "images/shelf-right.png",
+    "bottom": "images/shelf-bottom.png"
+  }
+}

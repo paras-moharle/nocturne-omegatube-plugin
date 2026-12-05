@@ -1,0 +1,35 @@
+{
+  "colors": {
+    "background": "#0A0C12",
+    "pageTint": "#10151E",
+    "surface": "#171D28",
+    "surfaceHigh": "#222B39",
+    "surfaceFocused": "#344259",
+    "cardInfo": "#181F2B",
+    "cardInfoFocused": "#344259",
+    "cardTextFocused": "#F5F7FC",
+    "accent": "#586CA0",
+    "text": "#F5F7FC",
+    "textDim": "#C0CADB",
+    "textMuted": "#A9B6CC",
+    "scrim": "#070A10C8",
+    "panel": "#151B26",
+    "panelLine": "#374356",
+    "success": "#92D8C2",
+    "glassButton": "#222D40EE",
+    "glassPanel": "#151B26ED",
+    "glassHigh": "#465773CC",
+    "icon": "#E6EDFA",
+    "iconDim": "#ADBBD0",
+    "iconFocused": "#F5F7FC",
+    "textFocusedDim": "#D8E1F4"
+  },
+  "type": { "title": 36, "body": 25, "small": 20 },
+  "radius": { "card": 14, "panel": 23 },
+  "surfaces": {
+    "panel": { "image": "images/panel.9.png" },
+    "panelLit": { "image": "images/panel-lit.9.png" },
+    "pill": { "image": "images/pill.9.png" },
+    "pillLit": { "image": "images/pill-lit.9.png" }
+  }
+}

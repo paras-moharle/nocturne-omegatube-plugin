@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+plugin.zip
+plugin.zip.sha256
+nocturne-plugin.zip
+tools/host-check/bin/
+tools/host-check/obj/
