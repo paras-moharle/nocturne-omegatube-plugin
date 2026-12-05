@@ -20,12 +20,12 @@ TOKENS = frozenset("""
     glassButton glassPanel glassHigh icon iconDim iconFocused textFocusedDim
 """.split())
 ICONS = frozenset("home search subscriptions history music playlist_play set_account settings".split())
-LOOKS = frozenset(("classic", "glass", "featured"))
 MAX_ZIP = 20 << 20
 MAX_JSON = 1 << 20
 BUDGET = 160 << 10
 DESIGN_WIDTH = 1920
 DESIGN_HEIGHT = 1080
+SHELF_THUMB_TOP = 64 + 16  # FeedRow's titled strip and card offsets
 
 
 class Invalid(ValueError):
@@ -167,29 +167,22 @@ def contrast(left, right):
 
 def geometry(home, rail, cards):
     rows = home["rows"]
-    hero = home["hero"]
-    start = rows["top"] + rows["firstRowTop"]
-    title_top = start - 16 - 44 - 26 - 150
-    check(title_top >= 170 and rows["inset"] + hero["titleWidth"] <= 1300 and hero["titleSize"] <= 64,
-          "hero text occupies space needed for remote navigation or artwork")
-    dimensions = {}
-    for label, look, width, gap, row_height, y in (
-        ("featured", rows["firstCard"], rows["firstCardWidth"], rows["firstCardGap"], rows["firstRowHeight"], start),
-        ("shelf", rows["card"], rows["cardWidth"], rows["cardGap"], rows["rowHeight"], rows["top"]),
-    ):
-        style = cards[look]
-        x = rows["inset"] + (0 if rows["underRail"] else rail["width"] + 20)
-        extra = {"box": style.get("boxHeight", 104), "overlay": 44, "none": 0}[style["info"]]
-        height = width * 9 // 16 + extra
-        zoom = style["focusScale"]
-        zoom_w, zoom_h = width * zoom, height * zoom
-        check(style["focusScale"] <= 1.09 and gap - (zoom_w - width) / 2 >= 12,
-              f"{label}: focused card collides with its neighbor")
-        check(x - (zoom_w - width) / 2 >= rail["shift"] + 96 + 14, f"{label}: focus collides with rail")
-        zoom_bottom = y + 64 + height + (zoom_h - height) / 2
-        check(zoom_bottom < DESIGN_HEIGHT and 64 + zoom_h <= row_height, f"{label}: card clips its row")
-        dimensions[label] = (width, height, round(zoom_w, 1), round(zoom_h, 1))
     classic = cards["classic"]
+    width, gap = rows["cardWidth"], rows["cardGap"]
+    height = width * 9 // 16 + classic["boxHeight"]
+    zoom = classic["focusScale"]
+    zoom_w, zoom_h = width * zoom, height * zoom
+    grow_x = (zoom_w - width) / 2
+    left = rail["width"] + 20 + rows["inset"]
+    check(zoom <= 1.09 and gap - grow_x >= 12, "focused card collides with its neighbor")
+    check(rows["inset"] - grow_x >= 14, "focused card can clip at the feed's left edge")
+    check(left + 3 * width + 2 * gap + grow_x <= DESIGN_WIDTH - 22,
+          "three shelf cards must fit with right-side clearance")
+    focus_bottom = SHELF_THUMB_TOP + height + (zoom_h - height) / 2
+    check(focus_bottom <= rows["rowHeight"] and
+          rows["top"] + rows["rowHeight"] + focus_bottom <= DESIGN_HEIGHT,
+          "two shelves must fit with clear focus")
+    dimensions = {"shelf": (width, height, round(zoom_w, 1), round(zoom_h, 1))}
     grid_left = home["grid"]["left"] if home["grid"]["left"] >= 0 else rail["width"] + 20
     grid_w = (DESIGN_WIDTH - grid_left - 2 * 30 - 3 * 34) // 4
     grid_h = grid_w * 9 // 16 + classic["boxHeight"]
@@ -197,10 +190,7 @@ def geometry(home, rail, cards):
     check(gzoom <= 1.09 and (gzoom - 1) * grid_w / 2 < 30 and (gzoom - 1) * grid_h / 2 < 30
           and home["grid"]["top"] + 30 + grid_h * gzoom < DESIGN_HEIGHT, "native classic grid focus can clip")
     dimensions["grid"] = (grid_w, grid_h, round(grid_w * gzoom, 1), round(grid_h * gzoom, 1))
-    check(rail["openWidth"] >= 354 and rail["width"] >= 98 and
-          rail["shift"] + rail["openWidth"] + rail["fadeTail"] < 750,
-          "overlay rail clipping or an excessive fade footprint")
-    check(rows["firstRowHeight"] + start + 64 >= 975, "the second shelf intrudes into the featured shelf")
+    check(rail["openWidth"] >= 320 and rail["width"] >= 98, "drawer width can clip icons or labels")
     return dimensions
 
 
@@ -259,91 +249,52 @@ def validate(files):
         keys(spec, ("image",))
         asset(spec["image"], "patch")
 
-    card_keys = ("info", "focusScale", "mask", "outline")
     cards = docs["cards"]
-    keys(cards, LOOKS)
-    for name, card in cards.items():
-        if name == "classic":
-            required = ("boxHeight", "boxColor", "boxFocusedColor", "textFocusedColor")
-        else:
-            required = ("shadow", "shadowMargin", "shadowDrop", "preview")
-            if name == "glass":
-                required += ("overlayPanel", "overlayTextColor")
-        keys(card, card_keys + required, ("base",))
-        if "base" in card:
-            choice(card["base"], LOOKS, "upstream built-in base")
-            check(card["base"] == name, f"{name}: cross-inheritance would change the built-in fallback")
-        choice(card["info"], [{"classic": "box", "glass": "overlay", "featured": "none"}[name]], name)
-        number(card, "focusScale", 1, 1.2, float)
-        asset(card["mask"], "mask")
-        ring = asset(card["outline"], "patch")
-        check(ring.getpixel((ring.width // 2, ring.height // 2))[3] == 0
-              and ring.getpixel((ring.width // 2, 2))[3] >= 245, f"{name}: outline obscures or fails to mark the card")
-        for key in required:
-            if key.endswith("Color"):
-                color(card[key], key, references=True)
-        if name == "classic":
-            number(card, "boxHeight", 60, 200)
-        else:
-            number(card, "shadowMargin", 0, 100)
-            number(card, "shadowDrop", 0, 50)
-            shade = asset(card["shadow"], "patch")
-            check(card["shadowMargin"] * 4 == shade.width and shade.width == shade.height
-                  and 0 < card["shadowDrop"] < card["shadowMargin"] / 2, "shadow footprint disagrees with card offsets")
-            flag(card, "preview")
-        if name == "glass":
-            asset(card["overlayPanel"], "patch")
+    keys(cards, ("classic",))
+    classic = cards["classic"]
+    card_colors = ("boxColor", "boxFocusedColor", "textFocusedColor")
+    keys(classic, ("info", "focusScale", "mask", "outline", "boxHeight", *card_colors), ("base",))
+    if "base" in classic:
+        choice(classic["base"], ("classic",), "built-in base")
+    choice(classic["info"], ("box",), "classic info mode")
+    number(classic, "focusScale", 1, 1.2, float)
+    number(classic, "boxHeight", 60, 200)
+    for key in card_colors:
+        color(classic[key], key, references=True)
+    asset(classic["mask"], "mask")
+    ring = asset(classic["outline"], "patch")
+    check(ring.getpixel((ring.width // 2, ring.height // 2))[3] == 0
+          and ring.getpixel((ring.width // 2, 2))[3] >= 245, "outline obscures or fails to mark the card")
 
     home = docs["home"]
-    keys(home, ("feeds", "header", "rows", "grid", "hero", "tintBelowFirstRow", "fades"))
+    keys(home, ("feeds", "header", "rows", "grid"))
     choice(home["feeds"], ("auto",), "feed mode")
-    for key in ("header", "tintBelowFirstRow"):
-        flag(home, key)
+    flag(home, "header")
     rows = home["rows"]
     row_nums = {"top": (0, 900), "inset": (0, 300), "cardWidth": (160, 900), "cardGap": (0, 120),
-                "rowHeight": (100, 1000), "firstCardWidth": (160, 900), "firstCardGap": (0, 120),
-                "firstRowHeight": (100, 1000), "firstRowTop": (0, 900)}
-    keys(rows, ("underRail", "card", "firstCard", *row_nums))
+                "rowHeight": (100, 1000)}
+    keys(rows, ("underRail", "card", *row_nums))
     flag(rows, "underRail")
+    check(not rows["underRail"], "shelves must start beside the drawer")
     choice(rows["card"], cards, "row card")
-    choice(rows["firstCard"], cards, "first row card")
     for key, (lo, hi) in row_nums.items():
         number(rows, key, lo, hi)
     grid = home["grid"]
     keys(grid, ("top", "left"))
     number(grid, "top", 0, 1000)
     number(grid, "left", -1, 600)
-    hero = home["hero"]
-    keys(hero, ("leftScrim", "bottomScrim", "titleWidth", "titleSize", "videoPreview"))
-    number(hero, "titleWidth", 200, 1800)
-    number(hero, "titleSize", 20, 120, float)
-    flag(hero, "videoPreview")
-    gradient_x = asset(hero["leftScrim"], "gradient")
-    gradient_y = asset(hero["bottomScrim"], "gradient")
-    check(gradient_x.width >= 8 * gradient_x.height and gradient_y.height >= 8 * gradient_y.width,
-          "hero scrims have the wrong orientation")
-    keys(home["fades"], ("left", "right", "bottom"))
-    for key in home["fades"]:
-        im = asset(home["fades"][key], "gradient")
-        start = (0, im.height // 2) if key != "bottom" else (im.width // 2, 0)
-        end = (im.width - 1, start[1]) if key != "bottom" else (start[0], im.height - 1)
-        a, b = im.getpixel(start)[3], im.getpixel(end)[3]
-        check(a > b if key == "left" else b > a, f"{key}: row fade is reversed")
     rail = docs["rail"]
-    keys(rail, ("mode", "width", "openWidth", "shift", "fade", "fadeTail",
-                "chip", "idleOpacity", "openOpacity", "underlineColor", "icons"))
-    choice(rail["mode"], ("overlay",), "navigation rail mode")
-    for key, lo, hi in (("width", 60, 300), ("openWidth", rail["width"], 700), ("shift", 0, 100), ("fadeTail", 0, 600)):
-        number(rail, key, lo, hi)
-    for key in ("idleOpacity", "openOpacity"):
-        number(rail, key, 0, 1, float)
-    color(rail["underlineColor"], "underlineColor", references=True)
+    drawer_colors = ("panelColor", "panelOpenColor", "currentColor", "focusedColor", "focusedTextColor")
+    keys(rail, ("mode", "width", "openWidth", "icons", *drawer_colors))
+    choice(rail["mode"], ("drawer",), "navigation rail mode")
+    number(rail, "width", 60, 300)
+    number(rail, "openWidth", rail["width"], 700)
+    for key in drawer_colors:
+        color(rail[key], key)
+        check(ImageColor.getcolor(rail[key], "RGBA")[3] == 255, f"{key}: drawer colors must be opaque")
     keys(rail["icons"], ICONS)
     for path in rail["icons"].values():
         asset(path, "icon")
-    asset(rail["chip"], "patch")
-    fade = asset(rail["fade"], "gradient")
-    check(fade.getpixel((0, 0))[3] >= 250 and fade.getpixel((fade.width - 1, 0))[3] == 0, "rail fade edge mismatch")
     if "preview" in docs["plugin"]:
         asset(docs["plugin"]["preview"], "preview")
     check(set(files) - JSON_FILES - {LICENSE_ENTRY} == assets.keys(), "package contains unreferenced runtime images")
@@ -372,13 +323,15 @@ def validate(files):
         ratio = contrast(rgb("text"), composited(im.getpixel((im.width // 2, im.height // 2)), white))
         check(ratio >= 7, f"low contrast translucent {key} over white: {ratio:.2f}:1")
         ratios[key + "/white"] = ratio
-    x = round((rows["inset"] + hero["titleWidth"]) / DESIGN_WIDTH * (gradient_x.width - 1))
-    top = rows["top"] + rows["firstRowTop"] - 236
-    y = round(top / DESIGN_HEIGHT * (gradient_y.height - 1))
-    after_scrims = composited(gradient_y.getpixel((0, y)), composited(gradient_x.getpixel((x, 0)), white))
-    ratio = contrast(rgb("text"), after_scrims)
-    check(ratio >= 7, f"hero follows with inadequate white-thumbnail contrast: {ratio:.2f}:1")
-    ratios["hero/white"] = ratio
+    for label, foreground, background in (
+        ("drawer at rest", rgb("icon"), rail["panelColor"]),
+        ("drawer open", rgb("text"), rail["panelOpenColor"]),
+        ("drawer current", rgb("text"), rail["currentColor"]),
+        ("drawer focus", ImageColor.getrgb(rail["focusedTextColor"]), rail["focusedColor"]),
+    ):
+        ratio = contrast(foreground, ImageColor.getrgb(background))
+        check(ratio >= 7, f"low contrast {label}: {ratio:.2f}:1")
+        ratios[label] = ratio
     return docs, geometry(home, rail, cards), ratios
 
 

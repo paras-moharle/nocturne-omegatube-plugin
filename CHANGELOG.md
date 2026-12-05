@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Open Home directly on larger rounded shelves with visible titles and metadata.
+- Use an opaque drawer with higher-contrast focus, and a warm charcoal and bronze palette.
+- Document the shared install and update URL for the test build.
+
 ## 1.0.0
 
 - Added a midnight graphite palette, two cinematic hero scrims, and silver-blue remote focus.

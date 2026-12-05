@@ -1,34 +1,12 @@
 {
   "classic": {
     "info": "box",
-    "focusScale": 1.05,
+    "focusScale": 1.045,
     "mask": "images/thumbnail-mask.png",
-    "outline": "images/silver-keyline.9.png",
-    "boxHeight": 108,
+    "outline": "images/focus-outline.9.png",
+    "boxHeight": 106,
     "boxColor": "cardInfo",
     "boxFocusedColor": "cardInfoFocused",
     "textFocusedColor": "cardTextFocused"
-  },
-  "glass": {
-    "info": "overlay",
-    "focusScale": 1.055,
-    "mask": "images/thumbnail-mask.png",
-    "outline": "images/silver-keyline.9.png",
-    "overlayPanel": "images/title-panel.9.png",
-    "overlayTextColor": "text",
-    "shadow": "images/thumbnail-shadow.9.png",
-    "shadowMargin": 26,
-    "shadowDrop": 7,
-    "preview": true
-  },
-  "featured": {
-    "info": "none",
-    "focusScale": 1.065,
-    "mask": "images/thumbnail-mask.png",
-    "outline": "images/silver-keyline.9.png",
-    "shadow": "images/thumbnail-shadow.9.png",
-    "shadowMargin": 26,
-    "shadowDrop": 7,
-    "preview": false
   }
 }

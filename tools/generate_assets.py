@@ -4,42 +4,12 @@ import argparse
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-INK = "#0A0C12"
 RESAMPLE = Image.Resampling.LANCZOS
 SUPERSAMPLE = 4
 BLACK = (0, 0, 0, 255)
-BAYER = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
-
-# The shader-free ramps use eased stops. Dark tint increases under the large
-# type block, holds across it, then clears the right third for the artwork.
-HERO_X = ((0, .98), (.20, .956), (.44, .89), (.55, .80), (.68, .40), (.84, 0), (1, 0))
-HERO_Y = ((0, 0), (.25, .04), (.44, .28), (.62, .57), (.84, .93), (1, 1))
-RAIL_X = ((0, .995), (.50, .985), (.66, .969), (.78, .70), (1, 0))
-SHELF_Y = ((0, 0), (.24, .14), (.64, .95), (1, 1))
-
-
-def ramp(stops, p):
-    for (start, low), (end, high) in zip(stops, stops[1:]):
-        if p <= end:
-            t = (p - start) / (end - start)
-            return low + (high - low) * t * t * (3 - 2 * t)
-    return stops[-1][1]
-
-
-def gradient(size, color, opacity):
-    """Ordered dither limits quantization error to one alpha step."""
-    width, height = size
-    data = bytearray()
-    rgb = ImageColor.getrgb(color)
-    for y in range(height):
-        for x in range(width):
-            a = opacity(x / (width - 1), y / (height - 1)) * 255
-            offset = (BAYER[(y % 4) * 4 + x % 4] + .5) / 16
-            data.extend((*rgb, min(255, max(0, math.floor(a + offset)))))
-    return Image.frombytes("RGBA", size, bytes(data))
 
 
 def flat(size, fill, radius, inset=0):
@@ -77,26 +47,13 @@ def surface(size, radius, fill, rim, width=1):
 
 
 def outline():
-    size = (56, 56)
-    # Three pixels of silver with a one-pixel graphite separator. Cut out
-    # the middle in alpha so even a moving thumbnail remains unobscured.
-    im = flat(size, "#0C111B", 17)
-    im.alpha_composite(flat(size, "#D2DEFF", 16, 1))
-    inner = flat(size, "#FFFFFFFF", 13, 4).getchannel("A")
-    alpha = im.getchannel("A")
-    im.putalpha(ImageChops.subtract(alpha, inner))
-    return nine_patch(im, (21, 21), (6, 6))
-
-
-def shadow():
-    size = (104, 104)
-    source = flat(size, "#FFFFFF", 14, 26).getchannel("A")
-    source = source.filter(ImageFilter.GaussianBlur(8)).point(lambda p: round(p * .52))
-    draw = ImageDraw.Draw(source)
-    draw.rectangle((0, 0, 103, 103), outline=0, width=2)
-    im = Image.new("RGBA", size, "#030609")
-    im.putalpha(source)
-    return nine_patch(im, (43, 43), (26, 26))
+    size = (84, 84)
+    # A dark outer edge preserves the warm focus keyline on pale artwork.
+    im = flat(size, "#211810", 37)
+    im.alpha_composite(flat(size, "#F4D3A9", 36, 1))
+    inner = flat(size, "#FFFFFFFF", 32, 5).getchannel("A")
+    im.putalpha(ImageChops.subtract(im.getchannel("A"), inner))
+    return nine_patch(im, (38, 38), (8, 8))
 
 
 def icon(name):
@@ -173,21 +130,12 @@ def generate(root):
     images = root / "images"
     (images / "icons").mkdir(parents=True, exist_ok=True)
     assets = {
-        "panel.9.png": surface((66, 60), 23, "#161C28F4", "#3A475CDC"),
-        "panel-lit.9.png": surface((66, 60), 23, "#29374DED", "#94A9D2", 2),
-        "pill.9.png": surface((72, 64), 27, "#202939F2", "#495870"),
-        "pill-lit.9.png": surface((72, 64), 27, "#354560FF", "#C2D2F5", 2),
-        "rail-chip.9.png": surface((72, 64), 27, "#151F2DF8", "#657694", 2),
-        "title-panel.9.png": surface((48, 40), 12, "#0D1320F8", "#657593CA"),
-        "thumbnail-mask.png": flat((400, 225), "#FFFFFF", 19),
-        "silver-keyline.9.png": outline(),
-        "thumbnail-shadow.9.png": shadow(),
-        "hero-horizontal.png": gradient((640, 12), INK, lambda x, y: ramp(HERO_X, x)),
-        "hero-vertical.png": gradient((12, 360), INK, lambda x, y: ramp(HERO_Y, y)),
-        "shelf-left.png": gradient((80, 112), INK, lambda x, y: .93 * (1 - x) ** 1.8 * ramp(SHELF_Y, y)),
-        "shelf-right.png": gradient((160, 112), INK, lambda x, y: .91 * x ** 2.3 * ramp(SHELF_Y, y)),
-        "shelf-bottom.png": gradient((12, 120), INK, lambda x, y: .99 * ramp(SHELF_Y, y)),
-        "rail-gradient.png": gradient((280, 12), "#101620", lambda x, y: ramp(RAIL_X, x)),
+        "panel.9.png": surface((68, 62), 24, "#2B231CFB", "#584636"),
+        "panel-lit.9.png": surface((68, 62), 24, "#433327F8", "#9F7F61", 2),
+        "pill.9.png": surface((72, 64), 27, "#34291FF8", "#654E3A"),
+        "pill-lit.9.png": surface((72, 64), 27, "#554130", "#D9B58F", 2),
+        "thumbnail-mask.png": flat((400, 225), "#FFFFFF", 28),
+        "focus-outline.9.png": outline(),
     }
     assets.update({f"icons/{name}.png": icon(name) for name in ICONS})
     for path, art in assets.items():

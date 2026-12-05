@@ -29,10 +29,9 @@ class ValidationTests(unittest.TestCase):
 
     def test_runtime_geometry_and_contrast(self):
         _, geometry, ratios = validate(self.files)
-        self.assertEqual(geometry["featured"], (364, 204, 387.7, 217.3))
-        self.assertEqual(geometry["shelf"], (342, 236, 360.8, 249.0))
-        self.assertEqual(geometry["grid"], (407, 336, 427.4, 352.8))
-        self.assertGreater(ratios["hero/white"], 10)
+        self.assertEqual(geometry["shelf"], (520, 398, 543.4, 415.9))
+        self.assertEqual(geometry["grid"], (403, 332, 421.1, 346.9))
+        self.assertGreater(ratios["drawer open"], 10)
         self.assertGreater(ratios["pillLit/white"], 8)
 
     def test_wrong_sdk(self):
@@ -46,24 +45,27 @@ class ValidationTests(unittest.TestCase):
             validate(self.files)
 
     def test_unknown_card_option(self):
-        self.mutate("cards.json", lambda d: d["glass"].update(blurRadius=9))
+        self.mutate("cards.json", lambda d: d["classic"].update(blurRadius=9))
         with self.assertRaisesRegex(Invalid, "blurRadius"):
             validate(self.files)
 
     def test_wrong_numeric_type_and_overflow(self):
         for bad in (True, 1.21, "1.06"):
             with self.subTest(value=bad):
-                self.mutate("cards.json", lambda d: d["featured"].update(focusScale=bad))
+                self.mutate("cards.json", lambda d: d["classic"].update(focusScale=bad))
                 with self.assertRaisesRegex(Invalid, "focusScale"):
                     validate(self.files)
 
-    def test_unknown_color_token(self):
-        self.mutate("rail.json", lambda d: d.update(underlineColor="periwinkle"))
+    def test_invalid_drawer_color(self):
+        self.mutate("rail.json", lambda d: d.update(panelOpenColor="periwinkle"))
         with self.assertRaisesRegex(Invalid, "color or token"):
+            validate(self.files)
+        self.mutate("rail.json", lambda d: d.update(panelOpenColor="#322B2580"))
+        with self.assertRaisesRegex(Invalid, "must be opaque"):
             validate(self.files)
 
     def test_missing_or_orphaned_assets(self):
-        path = "images/hero-horizontal.png"
+        path = "images/thumbnail-mask.png"
         data = self.files.pop(path)
         with self.assertRaisesRegex(Invalid, "missing"):
             validate(self.files)
@@ -84,17 +86,26 @@ class ValidationTests(unittest.TestCase):
             validate(self.files)
 
     def test_rejects_custom_base_and_missing_look(self):
-        self.mutate("cards.json", lambda d: d["featured"].update(base="original"))
+        self.mutate("cards.json", lambda d: d["classic"].update(base="original"))
         with self.assertRaisesRegex(Invalid, "built-in base"):
             validate(self.files)
         self.files["cards.json"] = read_tree(ROOT)["cards.json"]
-        self.mutate("home.json", lambda d: d["rows"].update(firstCard="original"))
-        with self.assertRaisesRegex(Invalid, "first row card"):
+        self.mutate("home.json", lambda d: d["rows"].update(card="original"))
+        with self.assertRaisesRegex(Invalid, "row card"):
             validate(self.files)
 
     def test_geometry_rejects_neighbor_overlap(self):
-        self.mutate("home.json", lambda d: d["rows"].update(firstCardGap=6))
+        self.mutate("home.json", lambda d: d["rows"].update(cardGap=6))
         with self.assertRaisesRegex(Invalid, "collides"):
+            validate(self.files)
+
+    def test_shelves_cannot_overlap_drawer_or_restore_hero(self):
+        self.mutate("home.json", lambda d: d["rows"].update(underRail=True))
+        with self.assertRaisesRegex(Invalid, "beside the drawer"):
+            validate(self.files)
+        self.files["home.json"] = read_tree(ROOT)["home.json"]
+        self.mutate("home.json", lambda d: d.update(hero={}))
+        with self.assertRaisesRegex(Invalid, "unknown keys.*hero"):
             validate(self.files)
 
     def test_insufficient_contrast(self):

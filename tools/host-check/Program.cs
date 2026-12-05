@@ -59,17 +59,18 @@ try
     Require(Theme.Active == installed.Id && theme.GlassScreens
             && File.Exists(theme.PanelSurface.Path) && File.Exists(theme.PanelLitSurface.Path)
             && File.Exists(theme.PillSurface.Path) && File.Exists(theme.PillLitSurface.Path), "Image surfaces did not load");
-    Require(theme.TitleSize == 36 && theme.BodySize == 25 && theme.SmallSize == 20 && theme.PanelRadius == 23, "Typography or radius mismatch");
+    Require(theme.TitleSize == 38 && theme.BodySize == 27 && theme.SmallSize == 22
+            && theme.PanelRadius == 24 && theme.CardRadius == 30, "Typography or radius mismatch");
     Require(Theme.Player.Accent == Theme.Accent && Theme.Player.Background.R == 0, "Player did not retain native colors with the plugin accent");
-    Require(theme.Home.Feeds == FeedLayout.Auto && theme.Home.Hero.VideoPreview
-            && theme.Home.TintBelowFirstRow && theme.Home.Rows.FirstRowTop == 490
-            && theme.Home.Rows.FirstCardWidth == 364 && theme.Home.Hero.TitleWidth == 898, "Unexpected Home values");
-    Require(theme.Rail.Mode == RailMode.Overlay && theme.Rail.Icons.Count == 8
+    Require(theme.Home.Feeds == FeedLayout.Auto && theme.Home.Hero == null
+            && !theme.Home.Rows.UnderRail && theme.Home.Rows.FirstCard == null
+            && theme.Home.Rows.Card == "classic" && theme.Home.Rows.CardWidth == 520, "Unexpected Home values");
+    Require(theme.Rail.Mode == RailMode.Drawer && theme.Rail.Width == 124 && theme.Rail.OpenWidth == 338
+            && theme.Rail.PanelColor?.A == 1 && theme.Rail.PanelOpenColor?.A == 1 && theme.Rail.Icons.Count == 8
             && theme.Rail.Icons.Keys.All(k => File.Exists(theme.Rail.IconPath(k))), "Rail did not resolve all replacements");
-    Require(theme.Cards["classic"].Info == CardInfoStyle.Box && theme.Cards["classic"].Height(407) == 336
-            && theme.Cards["glass"].Info == CardInfoStyle.Overlay && theme.Cards["glass"].Preview && theme.Cards["glass"].Height(342) == 236
-            && theme.Cards["featured"].Info == CardInfoStyle.None && !theme.Cards["featured"].Preview && theme.Cards["featured"].Height(364) == 204
-            && theme.Cards.Values.All(c => File.Exists(c.Mask) && File.Exists(c.Outline)), "Card style mismatch");
+    CardSpec classic = theme.Cards["classic"];
+    Require(classic.Info == CardInfoStyle.Box && classic.Height(520) == 398 && classic.Height(403) == 332
+            && File.Exists(classic.Mask) && File.Exists(classic.Outline), "Card style mismatch");
 
     StagedPlugin second = await PluginStore.Download(url);
     Require(PluginStore.Commit(second).Sha256 == sha && PluginStore.Installed().Count == 1, "Update left duplicate install state");

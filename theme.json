@@ -1,35 +1,50 @@
 {
   "colors": {
-    "background": "#0A0C12",
-    "pageTint": "#10151E",
-    "surface": "#171D28",
-    "surfaceHigh": "#222B39",
-    "surfaceFocused": "#344259",
-    "cardInfo": "#181F2B",
-    "cardInfoFocused": "#344259",
-    "cardTextFocused": "#F5F7FC",
-    "accent": "#586CA0",
-    "text": "#F5F7FC",
-    "textDim": "#C0CADB",
-    "textMuted": "#A9B6CC",
-    "scrim": "#070A10C8",
-    "panel": "#151B26",
-    "panelLine": "#374356",
-    "success": "#92D8C2",
-    "glassButton": "#222D40EE",
-    "glassPanel": "#151B26ED",
-    "glassHigh": "#465773CC",
-    "icon": "#E6EDFA",
-    "iconDim": "#ADBBD0",
-    "iconFocused": "#F5F7FC",
-    "textFocusedDim": "#D8E1F4"
+    "background": "#191613",
+    "pageTint": "#1E1915",
+    "surface": "#29221C",
+    "surfaceHigh": "#342B23",
+    "surfaceFocused": "#48382A",
+    "cardInfo": "#241D18",
+    "cardInfoFocused": "#3B2D21",
+    "cardTextFocused": "#FFF6EA",
+    "accent": "#91643F",
+    "text": "#FFF6EA",
+    "textDim": "#DED0C1",
+    "textMuted": "#CBBBAB",
+    "scrim": "#100D0BD6",
+    "panel": "#2A231D",
+    "panelLine": "#514337",
+    "success": "#ACCCA3",
+    "glassButton": "#33281FF5",
+    "glassPanel": "#29221CF7",
+    "glassHigh": "#594635ED",
+    "icon": "#F4E4D3",
+    "iconDim": "#CBBBAB",
+    "iconFocused": "#261C14",
+    "textFocusedDim": "#EAD7C2"
   },
-  "type": { "title": 36, "body": 25, "small": 20 },
-  "radius": { "card": 14, "panel": 23 },
+  "type": {
+    "title": 38,
+    "body": 27,
+    "small": 22
+  },
+  "radius": {
+    "card": 30,
+    "panel": 24
+  },
   "surfaces": {
-    "panel": { "image": "images/panel.9.png" },
-    "panelLit": { "image": "images/panel-lit.9.png" },
-    "pill": { "image": "images/pill.9.png" },
-    "pillLit": { "image": "images/pill-lit.9.png" }
+    "panel": {
+      "image": "images/panel.9.png"
+    },
+    "panelLit": {
+      "image": "images/panel-lit.9.png"
+    },
+    "pill": {
+      "image": "images/pill.9.png"
+    },
+    "pillLit": {
+      "image": "images/pill-lit.9.png"
+    }
   }
 }
